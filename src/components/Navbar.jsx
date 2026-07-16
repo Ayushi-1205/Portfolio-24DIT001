@@ -1,9 +1,11 @@
+import { NavLink } from "react-router-dom";
+
 function NavBar() {
   return (
     <nav>
-      <a href="#about">About</a> |{" "}
-      <a href="#skills">Skills</a> |{" "}
-      <a href="#contact">Contact</a>
+      <NavLink to="/">Home</NavLink>{" | "}
+      <NavLink to="/projects">Projects</NavLink>{" | "}
+      <NavLink to="/contact">Contact</NavLink>
     </nav>
   );
 }

@@ -1,6 +1,6 @@
 function Skills({ skillList }) {
   return (
-    <section id="skills">
+    <section>
       <h2>Skills</h2>
 
       <ul>
