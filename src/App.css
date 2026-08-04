@@ -128,3 +128,42 @@ input {
   color: white;
   border-color: #444;
 }
+
+/* GitHub Repository Cards */
+
+.repo-card{
+    background:white;
+    padding:20px;
+    margin:20px 0;
+    border-radius:12px;
+    box-shadow:0 5px 15px rgba(0,0,0,.1);
+}
+
+.dark .repo-card{
+    background:#2b2b2b;
+}
+
+.repo-card h3{
+    color:teal;
+    margin-bottom:10px;
+}
+
+.repo-card p{
+    margin:10px 0;
+}
+
+.repo-card a{
+    text-decoration:none;
+    color:#0f9b8e;
+    font-weight:bold;
+}
+
+.repo-card a:hover{
+    text-decoration:underline;
+}
+
+.loading,
+.error{
+    text-align:center;
+    padding:40px;
+}

@@ -6,6 +6,7 @@ import Projects from "./pages/Projects";
 import Contact from "./pages/Contact";
 import NotFound from "./pages/NotFound";
 
+
 function App() {
 
   const [showInfo, setShowInfo] = useState(false);
@@ -21,17 +22,8 @@ function App() {
         Toggle Theme
       </button>
 
-      <button
-        onClick={() => setShowInfo(!showInfo)}
-      >
-        Toggle Info
-      </button>
-
-      {showInfo && (
-        <p>
-          This text is shown using useState.
-        </p>
-      )}
+      
+    
 
       <Routes>
 
@@ -52,6 +44,7 @@ function App() {
           element={<NotFound />}
         />
 
+        
       </Routes>
 
     </div>
