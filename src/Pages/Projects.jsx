@@ -5,9 +5,14 @@ import TaskForm from "../components/TaskForm";
 import TaskList from "../components/TaskList";
 import ConfirmDialog from "../components/ConfirmDialog";
 import OperationStatus from "../components/OperationStatus";
-import { getTasks, createTask, updateTask, deleteTask } from "../lib/api";
+import { getTasks, createTask, updateTask, deleteTask, login, register, getMe, setToken, clearToken } from "../lib/api";
 
 function Projects() {
+  const [user, setUser] = useState(null);
+  const [authMode, setAuthMode] = useState('login'); // 'login' or 'register'
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -24,6 +29,60 @@ function Projects() {
     setStatusType(type);
   };
 
+  const checkAuth = async () => {
+    try {
+      const userData = await getMe();
+      setUser(userData);
+      fetchAllTasks();
+    } catch (err) {
+      setUser(null);
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    checkAuth();
+
+    const handleAuthFailure = () => {
+      setUser(null);
+      setTasks([]);
+      showStatus('Session expired. Please log in again.', 'error');
+    };
+
+    window.addEventListener('auth-failed', handleAuthFailure);
+    return () => window.removeEventListener('auth-failed', handleAuthFailure);
+  }, []);
+
+  const handleAuthSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      if (authMode === 'login') {
+        const data = await login(email, password);
+        setToken(data.token);
+        await checkAuth();
+        showStatus('Logged in successfully');
+      } else {
+        await register(email, password);
+        setAuthMode('login');
+        showStatus('Registration successful. Please log in.');
+        setLoading(false);
+      }
+      setEmail('');
+      setPassword('');
+    } catch (err) {
+      showStatus(err.message || 'Authentication failed', 'error');
+      setLoading(false);
+    }
+  };
+
+  const handleLogout = () => {
+    clearToken();
+    setUser(null);
+    setTasks([]);
+    showStatus('Logged out successfully');
+  };
+
   const fetchAllTasks = () => {
     setLoading(true);
     setError(false);
@@ -37,10 +96,6 @@ function Projects() {
         setLoading(false);
       });
   };
-
-  useEffect(() => {
-    fetchAllTasks();
-  }, []);
 
   const handleCreateTask = async (taskData) => {
     const tempId = Date.now().toString();
@@ -57,7 +112,7 @@ function Projects() {
     } catch (err) {
       // Rollback optimistic task
       setTasks(prev => prev.filter(t => t.tempId !== tempId));
-      showStatus('Failed to create task', 'error');
+      if (err.message !== 'Unauthorized') showStatus('Failed to create task', 'error');
     }
   };
 
@@ -68,7 +123,7 @@ function Projects() {
       setEditingTask(null);
       showStatus('Task updated successfully');
     } catch (err) {
-      showStatus('Failed to update task', 'error');
+      if (err.message !== 'Unauthorized') showStatus('Failed to update task', 'error');
     }
   };
 
@@ -84,26 +139,16 @@ function Projects() {
       setTasks(prev => prev.filter(t => t._id !== taskToDelete._id));
       showStatus('Task deleted successfully');
     } catch (err) {
-      showStatus('Failed to delete task', 'error');
+      if (err.message !== 'Unauthorized') showStatus('Failed to delete task', 'error');
     }
   };
 
-  if (loading) {
+  if (loading && !user && tasks.length === 0) {
     return (
       <section>
         <h2>Task Management</h2>
         <Loading />
-        <p>Loading tasks...</p>
-      </section>
-    );
-  }
-
-  if (error) {
-    return (
-      <section>
-        <h2>Task Management</h2>
-        <p>Failed to load tasks.</p>
-        <ErrorMessage retry={fetchAllTasks} />
+        <p>Loading...</p>
       </section>
     );
   }
@@ -118,35 +163,95 @@ function Projects() {
         onClose={() => setStatusMessage(null)} 
       />
 
-      {editingTask ? (
-        <div>
-          <h3>Edit Task</h3>
-          <TaskForm 
-            initialData={editingTask} 
-            onSubmit={handleUpdateTask} 
-            onCancel={() => setEditingTask(null)} 
-          />
+      {!user ? (
+        <div style={{ maxWidth: '400px', margin: '0 auto', padding: '20px', border: '1px solid #ddd', borderRadius: '8px' }}>
+          <h3>{authMode === 'login' ? 'Login' : 'Register'}</h3>
+          <form onSubmit={handleAuthSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+            <input 
+              type="email" 
+              placeholder="Email" 
+              value={email} 
+              onChange={e => setEmail(e.target.value)} 
+              required 
+              style={{ padding: '8px' }}
+            />
+            <input 
+              type="password" 
+              placeholder="Password" 
+              value={password} 
+              onChange={e => setPassword(e.target.value)} 
+              required 
+              style={{ padding: '8px' }}
+            />
+            <button type="submit" style={{ padding: '10px', background: '#007bff', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
+              {authMode === 'login' ? 'Login' : 'Register'}
+            </button>
+          </form>
+          <p style={{ textAlign: 'center', marginTop: '15px' }}>
+            {authMode === 'login' ? "Don't have an account? " : "Already have an account? "}
+            <button 
+              onClick={() => setAuthMode(authMode === 'login' ? 'register' : 'login')}
+              style={{ background: 'none', border: 'none', color: '#007bff', cursor: 'pointer', textDecoration: 'underline' }}
+            >
+              {authMode === 'login' ? 'Register' : 'Login'}
+            </button>
+          </p>
         </div>
       ) : (
-        <div>
-          <h3>Create New Task</h3>
-          <TaskForm onSubmit={handleCreateTask} />
-        </div>
+        <>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+            <p style={{ margin: 0 }}>Logged in as: <strong>{user.email}</strong></p>
+            <button onClick={handleLogout} style={{ padding: '6px 12px', background: '#dc3545', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
+              Logout
+            </button>
+          </div>
+
+          {error ? (
+            <div>
+              <p>Failed to load tasks.</p>
+              <ErrorMessage retry={fetchAllTasks} />
+            </div>
+          ) : (
+            <>
+              {editingTask ? (
+                <div>
+                  <h3>Edit Task</h3>
+                  <TaskForm 
+                    initialData={editingTask} 
+                    onSubmit={handleUpdateTask} 
+                    onCancel={() => setEditingTask(null)} 
+                  />
+                </div>
+              ) : (
+                <div>
+                  <h3>Create New Task</h3>
+                  <TaskForm onSubmit={handleCreateTask} />
+                </div>
+              )}
+
+              {loading ? (
+                <Loading />
+              ) : (
+                <>
+                  <h3>Tasks</h3>
+                  <TaskList 
+                    tasks={tasks} 
+                    onEdit={(task) => { setEditingTask(task); window.scrollTo(0, 0); }} 
+                    onDelete={confirmDelete} 
+                  />
+                </>
+              )}
+            </>
+          )}
+
+          <ConfirmDialog 
+            isOpen={!!deleteConfirmTask} 
+            taskTitle={deleteConfirmTask?.title} 
+            onConfirm={executeDelete} 
+            onCancel={() => setDeleteConfirmTask(null)} 
+          />
+        </>
       )}
-
-      <h3>Tasks</h3>
-      <TaskList 
-        tasks={tasks} 
-        onEdit={(task) => { setEditingTask(task); window.scrollTo(0, 0); }} 
-        onDelete={confirmDelete} 
-      />
-
-      <ConfirmDialog 
-        isOpen={!!deleteConfirmTask} 
-        taskTitle={deleteConfirmTask?.title} 
-        onConfirm={executeDelete} 
-        onCancel={() => setDeleteConfirmTask(null)} 
-      />
     </section>
   );
 }
