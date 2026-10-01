@@ -1,10 +1,12 @@
 import { useState } from "react";
+import NavBar from "../components/Navbar";
 
 function Contact() {
   const [message, setMessage] = useState("");
 
   return (
     <section>
+      <NavBar />
       <h2>Contact Me</h2>
 
       <input

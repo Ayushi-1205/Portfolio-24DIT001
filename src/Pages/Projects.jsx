@@ -1,11 +1,19 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, Suspense } from "react";
 import Loading from "../components/Loading";
 import ErrorMessage from "../components/ErrorMessage";
 import TaskForm from "../components/TaskForm";
 import TaskList from "../components/TaskList";
 import ConfirmDialog from "../components/ConfirmDialog";
 import OperationStatus from "../components/OperationStatus";
+import LoadingFallback from "../components/LoadingFallback";
+import Navbar from "../components/Navbar";
+import { lazyWithDelay } from "../utils/lazyWithDelay";
 import { getTasks, createTask, updateTask, deleteTask, login, register, getMe, setToken, clearToken } from "../lib/api";
+
+const LazyPerformanceChart = lazyWithDelay(
+  () => import("../components/LazyPerformanceChart"),
+  300
+);
 
 function Projects() {
   const [user, setUser] = useState(null);
@@ -155,6 +163,7 @@ function Projects() {
 
   return (
     <section>
+      <Navbar />
       <h2>Task Management</h2>
       
       <OperationStatus 
@@ -239,6 +248,10 @@ function Projects() {
                     onEdit={(task) => { setEditingTask(task); window.scrollTo(0, 0); }} 
                     onDelete={confirmDelete} 
                   />
+
+                  <Suspense fallback={<LoadingFallback message="Loading performance analytics chart..." />}>
+                    <LazyPerformanceChart tasks={tasks} />
+                  </Suspense>
                 </>
               )}
             </>
