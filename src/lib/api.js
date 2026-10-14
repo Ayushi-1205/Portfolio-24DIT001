@@ -63,3 +63,11 @@ export const deleteTask = (id) =>
     method: 'DELETE',
     headers: getHeaders()
   }).then(handleResponse);
+
+export const generateTaskDescription = (title) =>
+  fetch(`${BASE_URL}/api/ai/generate-description`, {
+    method: 'POST',
+    headers: getHeaders(),
+    body: JSON.stringify({ title }),
+  }).then(handleResponse);
+
